@@ -19,7 +19,7 @@
             android:textColor="@color/text_main"
             android:textIsSelectable="true"
             android:textSize="15sp"
-            android:text="@string/offline_note" />
+            android:visibility="gone" />
 
         <Button
             android:id="@+id/sos_button"

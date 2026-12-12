@@ -2,13 +2,12 @@
 <resources>
     <string name="app_name">SOS Alert</string>
     <string name="sos">SOS</string>
-    <string name="sos_hint">Tap SOS to text your location to all your emergency contacts. You get 5 seconds to cancel.</string>
-    <string name="offline_note">Works without internet. Needs mobile signal to send SMS and open sky for GPS.</string>
+    <string name="sos_hint">5 seconds to cancel</string>
     <string name="contacts_title">Emergency contacts</string>
     <string name="add_number">Add number</string>
     <string name="pick_contact">Pick from phone</string>
     <string name="message_title">SOS message</string>
-    <string name="check_location">Check my GPS location</string>
+    <string name="check_location">Check GPS</string>
     <string name="remove">Remove</string>
-    <string name="no_contacts">No contacts yet. Add up to 10 people.</string>
+    <string name="no_contacts">No contacts yet.</string>
 </resources>

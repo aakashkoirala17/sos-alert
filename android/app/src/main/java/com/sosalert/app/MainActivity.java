@@ -179,7 +179,7 @@ public class MainActivity extends Activity {
                 @Override
                 public void onClick(View v) {
                     new AlertDialog.Builder(MainActivity.this)
-                            .setMessage("Remove " + c.label() + " from your emergency contacts?")
+                            .setMessage("Remove " + c.label() + "?")
                             .setPositiveButton("Remove", new DialogInterface.OnClickListener() {
                                 @Override
                                 public void onClick(DialogInterface d, int which) {
@@ -243,7 +243,7 @@ public class MainActivity extends Activity {
         try {
             startActivityForResult(intent, REQ_PICK_CONTACT);
         } catch (Exception e) {
-            toast("No contacts app found. Please type the number instead.");
+            toast("No contacts app. Type the number.");
         }
     }
 
@@ -263,7 +263,7 @@ public class MainActivity extends Activity {
                 addContact(cursor.getString(0), cursor.getString(1));
             }
         } catch (Exception e) {
-            toast("Could not read that contact. Please type the number instead.");
+            toast("Could not read contact. Type the number.");
         } finally {
             if (cursor != null) cursor.close();
         }
@@ -292,15 +292,14 @@ public class MainActivity extends Activity {
         if (request != REQ_PERMISSIONS) return;
 
         if (!has(Manifest.permission.SEND_SMS)) {
-            setStatus("SMS permission is off, so SOS cannot be sent. Allow it in Settings > Apps > "
-                    + getString(R.string.app_name) + " > Permissions.");
+            setStatus("SMS permission needed. Settings > Apps > " + getString(R.string.app_name) + " > Permissions.");
             sosAfterPermissions = false;
             return;
         }
         if (!has(Manifest.permission.ACCESS_FINE_LOCATION)) {
-            setStatus("Location permission is off. SOS will be sent without your GPS location.");
+            setStatus("Location off. SOS will go without location.");
         } else if (!sosInProgress) {
-            setStatus(getString(R.string.offline_note));
+            setStatus("");
         }
         if (sosAfterPermissions) {
             sosAfterPermissions = false;
@@ -312,11 +311,11 @@ public class MainActivity extends Activity {
 
     private void onSosPressed() {
         if (sosInProgress) {
-            toast("SOS is already being sent.");
+            toast("Already sending.");
             return;
         }
         if (store.getContacts().isEmpty()) {
-            toast("Add at least one emergency contact first.");
+            toast("Add a contact first.");
             showAddDialog();
             return;
         }
@@ -330,8 +329,8 @@ public class MainActivity extends Activity {
 
     private void startCountdown() {
         countdownDialog = new AlertDialog.Builder(this)
-                .setTitle("Sending SOS")
-                .setMessage("Sending in " + COUNTDOWN_SECONDS + " seconds…")
+                .setTitle("Sending SOS in")
+                .setMessage(String.valueOf(COUNTDOWN_SECONDS))
                 .setCancelable(false)
                 .setPositiveButton("Send now", new DialogInterface.OnClickListener() {
                     @Override
@@ -344,7 +343,7 @@ public class MainActivity extends Activity {
                     @Override
                     public void onClick(DialogInterface d, int which) {
                         if (countdownTimer != null) countdownTimer.cancel();
-                        toast("SOS cancelled");
+                        toast("Cancelled");
                     }
                 })
                 .create();
@@ -355,7 +354,7 @@ public class MainActivity extends Activity {
             public void onTick(long millisLeft) {
                 long secs = (millisLeft + 999) / 1000;
                 if (countdownDialog.isShowing()) {
-                    countdownDialog.setMessage("Sending in " + secs + " seconds…");
+                    countdownDialog.setMessage(String.valueOf(secs));
                 }
             }
 
@@ -381,7 +380,7 @@ public class MainActivity extends Activity {
         // 1. A very recent location is already saved: send at once.
         if (last != null && ageMs(last) < FRESH_AGE_MS && (!last.hasAccuracy() || last.getAccuracy() <= 100)) {
             sendToAll(buildMessage(last, false, false, false));
-            finishSos("SOS sent with your location. " + linkFor(last));
+            finishSos("SOS sent.\n" + linkFor(last));
             return;
         }
 
@@ -395,15 +394,14 @@ public class MainActivity extends Activity {
         if (!gpsOn) {
             sendToAll(buildMessage(last, false, true, false));
             finishSos(last == null
-                    ? "SOS sent without location (GPS is off or not allowed)."
-                    : "SOS sent with your last known location. GPS is off.");
+                    ? "SOS sent without location."
+                    : "SOS sent with last known location.");
             if (locationAllowed) offerToTurnOnGps();
             return;
         }
 
         // 3. Wait for a fresh GPS fix, but never longer than FIX_TIMEOUT_MS.
-        setStatus("Getting your GPS location… The SOS goes out within "
-                + (FIX_TIMEOUT_MS / 1000) + " seconds either way.");
+        setStatus("Getting location…");
         startLocationUpdates();
         handler.postDelayed(fixTimeout, FIX_TIMEOUT_MS);
         handler.postDelayed(followUpTimeout, FIX_TIMEOUT_MS + FOLLOW_UP_WINDOW_MS);
@@ -416,9 +414,8 @@ public class MainActivity extends Activity {
             Location last = bestLastKnownLocation();
             sendToAll(buildMessage(last, false, true, true));
             initialSent = true;
-            setStatus((last == null ? "SOS sent without location." : "SOS sent with your last known location.")
-                    + " Still looking for GPS; your contacts will get an update when it is found. "
-                    + "Stay on this screen and near open sky if you can.");
+            setStatus((last == null ? "SOS sent without location." : "SOS sent with last known location.")
+                    + "\nSearching GPS for an update…");
         }
     };
 
@@ -426,8 +423,7 @@ public class MainActivity extends Activity {
         @Override
         public void run() {
             if (!sosInProgress) return;
-            finishSos("SOS was sent, but GPS could not find you. Move to open sky and press SOS again "
-                    + "to send your exact location.");
+            finishSos("SOS sent. No GPS fix found.");
         }
     };
 
@@ -437,7 +433,7 @@ public class MainActivity extends Activity {
             if (!sosInProgress || location == null) return;
             if (!initialSent) {
                 sendToAll(buildMessage(location, false, false, false));
-                finishSos("SOS sent with your GPS location. " + linkFor(location));
+                finishSos("SOS sent.\n" + linkFor(location));
             } else {
                 sendToAll(buildMessage(location, true, false, false));
                 finishSos("Your exact GPS location was sent as an update. " + linkFor(location));
@@ -471,8 +467,7 @@ public class MainActivity extends Activity {
     private void offerToTurnOnGps() {
         new AlertDialog.Builder(this)
                 .setTitle("Location is off")
-                .setMessage("Turn on Location, then press SOS again to send your exact position. "
-                        + "GPS works without internet.")
+                .setMessage("Turn on Location to send your exact position.")
                 .setPositiveButton("Open settings", new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface d, int which) {
@@ -516,9 +511,9 @@ public class MainActivity extends Activity {
             }
         }
         if (failed > 0) {
-            toast("Could not start sending to " + failed + " contact(s). Check your SIM and SMS settings.");
+            toast("Failed for " + failed + " contact(s). Check SIM.");
         } else {
-            toast("Sending SOS to " + contacts.size() + " contact(s)…");
+            toast("Sending to " + contacts.size() + "…");
         }
     }
 
@@ -556,7 +551,7 @@ public class MainActivity extends Activity {
         } catch (SecurityException e) {
             setStatus("Location permission is off.");
         } catch (Exception e) {
-            setStatus("This phone has no GPS available.");
+            setStatus("No GPS on this phone.");
         }
     }
 
@@ -602,10 +597,9 @@ public class MainActivity extends Activity {
                 locationManager.removeUpdates(this);
             } catch (Exception ignored) {
             }
-            setStatus("GPS is working. You are at " + fmt(location.getLatitude()) + ", "
-                    + fmt(location.getLongitude())
+            setStatus("GPS OK"
                     + (location.hasAccuracy() ? " (±" + Math.round(location.getAccuracy()) + "m)" : "")
-                    + ".\n" + linkFor(location) + "\nNo SMS was sent.");
+                    + "\n" + linkFor(location));
         }
 
         @Override
@@ -631,8 +625,8 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) {
             }
             Location last = bestLastKnownLocation();
-            setStatus("No fresh GPS fix yet. Try near a window or outdoors."
-                    + (last == null ? "" : "\nLast known location (" + timeOf(last) + "): " + linkFor(last)));
+            setStatus("No GPS fix."
+                    + (last == null ? "" : "\nLast known (" + timeOf(last) + "): " + linkFor(last)));
         }
     };
 
@@ -652,14 +646,14 @@ public class MainActivity extends Activity {
             return;
         }
         checkingLocation = true;
-        setStatus("Looking for GPS… (no SMS will be sent)");
+        setStatus("Checking GPS…");
         try {
             locationManager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 1000, 0,
                     checkListener, Looper.getMainLooper());
             handler.postDelayed(checkTimeout, 45000);
         } catch (Exception e) {
             checkingLocation = false;
-            setStatus("Could not start GPS on this phone.");
+            setStatus("Could not start GPS.");
         }
     }
 
@@ -683,6 +677,7 @@ public class MainActivity extends Activity {
 
     private void setStatus(String text) {
         statusText.setText(text);
+        statusText.setVisibility(text == null || text.length() == 0 ? View.GONE : View.VISIBLE);
     }
 
     private void toast(String text) {

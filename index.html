@@ -14,6 +14,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
 header{background:var(--red);color:#fff;padding:14px 18px;font-weight:700;font-size:20px}
 main{max-width:560px;margin:0 auto;padding:16px}
+#status:empty{display:none}
 #status{background:var(--soft);border-radius:10px;padding:12px 14px;white-space:pre-line;overflow-wrap:anywhere}
 #status a{color:inherit;font-weight:600}
 #sos{display:block;margin:26px auto 10px;width:min(64vw,240px);aspect-ratio:1;border-radius:50%;border:12px solid #ffcdd2;background:var(--red);color:#fff;font:800 64px/1 system-ui,sans-serif;box-shadow:0 8px 24px rgba(183,28,28,.35);cursor:pointer;touch-action:manipulation}
@@ -48,17 +49,17 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 <body>
 <header>SOS Alert</header>
 <main>
-  <div id="status" role="status">Works without internet after the first visit. Texts need mobile signal; GPS works best under open sky.</div>
+  <div id="status" role="status"></div>
 
   <button id="sos" type="button" aria-label="Send SOS">SOS</button>
-  <p class="hint">Tap SOS to get your GPS location and open your messages app with the SOS ready for all your contacts. You get 5 seconds to cancel.</p>
+  <p class="hint">5 seconds to cancel</p>
 
   <div id="sendbox">
-    <p><b>Your SOS is ready. Press Send in your messages app.</b></p>
-    <a id="sendall" href="#">Open SOS message to all contacts</a>
-    <p class="note">If your messages app shows only one person, send to each one here:</p>
+    <p><b>Press Send in your messages app.</b></p>
+    <a id="sendall" href="#">Open SOS message</a>
+    <p class="note">Or send one by one:</p>
     <div id="each"></div>
-    <div class="row"><button id="copy" type="button">Copy SOS text</button></div>
+    <div class="row"><button id="copy" type="button">Copy text</button></div>
   </div>
 
   <h2 id="ctitle">Emergency contacts</h2>
@@ -74,13 +75,12 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 
   <h2>Tools</h2>
   <div class="row">
-    <button id="check" type="button">Check my GPS location</button>
+    <button id="check" type="button">Check GPS</button>
   </div>
   <div class="row">
     <a href="tel:100">Call police 100</a>
     <a href="tel:102">Call ambulance 102</a>
   </div>
-  <p class="note">A web page cannot send texts by itself: it opens your messages app with the text and numbers filled in, and you press Send. For texts that go out by themselves, use the SOS Alert Android app.</p>
 </main>
 
 <dialog id="dlg">
@@ -111,7 +111,7 @@ function render() {
   $('list').innerHTML = contacts.length ? contacts.map((c, i) =>
     '<li><div>' + (i + 1) + '. ' + esc(c.name || c.number) + '<small>' + esc(c.number) + '</small></div>' +
     '<button class="link" type="button" data-i="' + i + '">Remove</button></li>').join('')
-    : '<li><div class="note">No contacts yet. Add up to 10 people.</div></li>';
+    : '<li><div class="note">No contacts yet.</div></li>';
   const full = contacts.length >= MAX;
   for (const el of $('add').elements) el.disabled = full;
 }
@@ -127,9 +127,9 @@ $('list').addEventListener('click', e => {
 $('add').addEventListener('submit', e => {
   e.preventDefault();
   const number = clean($('num').value);
-  if (number.replace('+', '').length < 3) { status('Please enter a valid phone number.'); return; }
-  if (contacts.length >= MAX) { status('You can save up to ' + MAX + ' contacts.'); return; }
-  if (contacts.some(c => c.number === number)) { status('This number is already saved.'); return; }
+  if (number.replace('+', '').length < 3) { status('Invalid number.'); return; }
+  if (contacts.length >= MAX) { status('Limit is ' + MAX + ' contacts.'); return; }
+  if (contacts.some(c => c.number === number)) { status('Already saved.'); return; }
   contacts.push({ name: $('name').value.trim(), number });
   store.set('sos_contacts', contacts);
   $('name').value = ''; $('num').value = '';
@@ -173,7 +173,7 @@ function smsHref(numbers, text) {
 // ---------------- SOS flow
 $('sos').addEventListener('click', () => {
   if (busy) return;
-  if (!contacts.length) { status('Add at least one emergency contact first.'); $('num').focus(); return; }
+  if (!contacts.length) { status('Add a contact first.'); $('num').focus(); return; }
   let left = 5;
   $('count').textContent = left;
   $('dlg').showModal();
@@ -183,15 +183,15 @@ $('sos').addEventListener('click', () => {
     if (left <= 0) { clearInterval(timer); $('dlg').close(); sendSos(); }
   }, 1000);
 });
-$('cancel').addEventListener('click', () => { clearInterval(timer); $('dlg').close(); status('SOS cancelled.'); });
+$('cancel').addEventListener('click', () => { clearInterval(timer); $('dlg').close(); status('Cancelled.'); });
 $('now').addEventListener('click', () => { clearInterval(timer); $('dlg').close(); sendSos(); });
-$('dlg').addEventListener('cancel', () => { clearInterval(timer); status('SOS cancelled.'); });
+$('dlg').addEventListener('cancel', () => { clearInterval(timer); status('Cancelled.'); });
 
 let lastText = '';
 async function sendSos() {
   busy = true;
   $('sos').disabled = true;
-  status('Getting your GPS location… The SOS opens within 20 seconds either way.');
+  status('Getting location…');
   let p = await getLocation(20000), old = false;
   if (!p) { p = store.get('sos_last', null); old = true; }
   lastText = buildText(p, old);
@@ -199,9 +199,8 @@ async function sendSos() {
   $('sendall').href = smsHref(nums, lastText);
   $('each').innerHTML = contacts.map(c => '<a href="' + esc(smsHref([c.number], lastText)) + '">' + esc(c.name || c.number) + '</a>').join('');
   $('sendbox').style.display = 'block';
-  status((p ? (old ? 'Using your last known location. ' : 'Got your GPS location. ') + '<a href="' + esc(link(p)) + '">' + esc(fmt(p.lat) + ', ' + fmt(p.lng)) + '</a>'
-             : 'Could not get your location (GPS off or not allowed).') +
-         '\nIf your messages app did not open, tap the red button below, then press Send.');
+  status(p ? (old ? 'Last known location: ' : 'Location: ') + '<a href="' + esc(link(p)) + '">' + esc(fmt(p.lat) + ', ' + fmt(p.lng)) + '</a>'
+           : 'Location not available.');
   $('sendbox').scrollIntoView({ behavior: 'smooth', block: 'start' });
   busy = false;
   $('sos').disabled = false;
@@ -209,15 +208,15 @@ async function sendSos() {
 }
 
 $('copy').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText(lastText); status('SOS text copied. Paste it into any messaging app.'); }
-  catch (e) { status('Could not copy. Here is the text:\n' + esc(lastText)); }
+  try { await navigator.clipboard.writeText(lastText); status('Copied.'); }
+  catch (e) { status(esc(lastText)); }
 });
 
 $('check').addEventListener('click', async () => {
-  status('Looking for GPS… (nothing is sent)');
+  status('Checking GPS…');
   const p = await getLocation(45000);
-  if (p) status('GPS is working. You are at <a href="' + esc(link(p)) + '">' + esc(fmt(p.lat) + ', ' + fmt(p.lng)) + '</a> (within ' + Math.round(p.acc) + 'm). Nothing was sent.');
-  else status('No GPS fix. Turn on Location, allow it for this page, and try near open sky.');
+  if (p) status('GPS OK: <a href="' + esc(link(p)) + '">' + esc(fmt(p.lat) + ', ' + fmt(p.lng)) + '</a> (±' + Math.round(p.acc) + 'm)');
+  else status('No GPS fix. Turn on Location.');
 });
 
 render();

@@ -28,7 +28,7 @@ aapt2 compile --dir "$MAIN/res" -o "$WORK/flat/res.zip"
 aapt2 link -o "$WORK/unsigned.apk" -I "$ANDROID_JAR" \
     --manifest "$WORK/AndroidManifest.xml" --java "$WORK/gen" \
     --min-sdk-version 21 --target-sdk-version 34 \
-    --version-code 1 --version-name 1.0 \
+    --version-code 2 --version-name 1.1 \
     "$WORK/flat/res.zip"
 
 echo "2/5 Compiling Java"

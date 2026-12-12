@@ -1,5 +1,5 @@
 // Keeps SOS Alert on the phone so it opens with no internet.
-const CACHE = 'sos-alert-v1';
+const CACHE = 'sos-alert-v2';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
