@@ -1,0 +1,9 @@
+# Signing keys stay private
+*.keystore
+*.jks
+# Build output
+*.apk
+*.idsig
+.gradle/
+build/
+local.properties
