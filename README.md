@@ -27,5 +27,8 @@ Apps that send SMS are hard to publish on Google Play, so the APK is meant for d
 - GPS works best under open sky; the first fix indoors can take a minute or more.
 - Test with your own number before relying on it.
 
+## Contributing
+Bug reports, ideas and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## License
 MIT, see [LICENSE](LICENSE).
