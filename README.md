@@ -2,6 +2,10 @@
 
 Free, open-source SOS app. Save up to 10 emergency contacts, press SOS, and they get a text with your GPS location (a Google Maps link plus latitude and longitude). No internet needed: location comes from the phone's GPS and the alert goes out as SMS over mobile signal.
 
+## Download
+- **Android:** [SOS-Alert.apk](https://github.com/aakashkoirala17/sos-alert/raw/main/download/SOS-Alert.apk) (version 1.1, Android 5+). Open it on your phone and allow installing from unknown sources.
+- **Web:** https://aakashkoirala17.github.io/sos-alert/
+
 ## Two versions
 
 | | Android app (`android/`) | Web app (this folder) |
